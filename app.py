@@ -1,155 +1,115 @@
 import streamlit as st
 import pandas as pd
 import plotly.express as px
-import plotly.graph_objects as go
 
 # Page Configuration
-st.set_page_config(
-    page_title="Interactive Pitch Deck",
-    page_icon="🚀",
-    layout="wide"
-)
+st.set_page_config(page_title="Attendance Manager", layout="wide", page_icon="🏫")
 
-# Custom CSS for styling
-st.markdown("""
-    <style>
-    .main-header {font-size: 3rem; color: #4F8BF9; text-align: center;}
-    .sub-header {font-size: 1.5rem; color: #555; text-align: center;}
-    .metric-card {background-color: #f0f2f6; padding: 20px; border-radius: 10px; text-align: center;}
-    </style>
-""", unsafe_allow_html=True)
+# Initialize Mock Database in Session State
+if 'attendance_data' not in st.session_state:
+    st.session_state['attendance_data'] = [
+        {"Student": "Alice Johnson", "Present": 45, "Absent": 2},
+        {"Student": "Bob Smith", "Present": 30, "Absent": 15},
+        {"Student": "Charlie Brown", "Present": 48, "Absent": 0},
+        {"Student": "Diana Prince", "Present": 40, "Absent": 5}
+    ]
+
+# Helper function to process data
+def get_dataframe():
+    df = pd.DataFrame(st.session_state['attendance_data'])
+    if not df.empty:
+        df['Total Classes'] = df['Present'] + df['Absent']
+        df['Attendance Rate (%)'] = (df['Present'] / df['Total Classes'] * 100).round(2)
+    return df
 
 # Sidebar Navigation
-st.sidebar.image("https://placehold.co/200x80?text=Logo", use_container_width=True)
-st.sidebar.title("Pitch Navigation")
-selection = st.sidebar.radio(
-    "Go to section:",
-    ["Title Slide", "The Problem", "The Solution", "Market Opportunity", "Business Model", "Financial Projections", "The Team"]
-)
+st.sidebar.header("System Navigation")
+role = st.sidebar.radio("Select Role", ["Admin Dashboard", "Student Portal"])
 
-# --- SECTION: TITLE SLIDE ---
-if selection == "Title Slide":
-    st.markdown('<h1 class="main-header">🚀 Project Alpha</h1>', unsafe_allow_html=True)
-    st.markdown('<p class="sub-header">Revolutionizing the Industry with AI-Driven Insights</p>', unsafe_allow_html=True)
-    
-    col1, col2, col3 = st.columns([1, 2, 1])
-    with col2:
-        st.write("### Abstract")
-        st.info(
-            "We are bridging the gap between data complexity and actionable decision-making. "
-            "Project Alpha provides a unified platform for real-time analytics."
-        )
-        st.button("Get Started")
+# --- ADMIN ROLE ---
+if role == "Admin Dashboard":
+    st.title("Admin Dashboard 📊")
+    st.markdown("Manage student records and view class performance analytics.")
 
-# --- SECTION: THE PROBLEM ---
-elif selection == "The Problem":
-    st.header("The Problem")
-    st.subheader("Why current solutions fail")
+    # 1. Input Section
+    with st.expander("✏️ Update / Add Attendance Record", expanded=True):
+        c1, c2, c3 = st.columns([2, 1, 1])
+        with c1:
+            name_input = st.text_input("Student Name")
+        with c2:
+            present_input = st.number_input("Days Present", min_value=0, step=1)
+        with c3:
+            absent_input = st.number_input("Days Absent", min_value=0, step=1)
+
+        if st.button("Save Record", type="primary"):
+            if name_input:
+                # Update logic: Remove existing entry if match found, then add new
+                new_data = [d for d in st.session_state['attendance_data'] if d['Student'] != name_input]
+                new_data.append({"Student": name_input, "Present": present_input, "Absent": absent_input})
+                st.session_state['attendance_data'] = new_data
+                st.success(f"Record for '{name_input}' successfully updated!")
+            else:
+                st.error("Student Name is required.")
+
+    # 2. View Data & Analytics
+    df = get_dataframe()
     
-    col1, col2 = st.columns(2)
-    with col1:
-        st.image("https://placehold.co/600x400?text=Problem+Visualization", use_container_width=True)
-    with col2:
-        st.error("❌ 40% of time is wasted on data cleaning.")
-        st.error("❌ Legacy systems are not scalable.")
-        st.error("❌ High cost of ownership for fragmented tools.")
+    st.divider()
+    col_data, col_chart = st.columns([1, 2])
+
+    with col_data:
+        st.subheader("Class Register")
+        st.dataframe(df.style.highlight_max(axis=0, subset=['Attendance Rate (%)']), use_container_width=True)
+
+    with col_chart:
+        st.subheader("Attendance Analytics")
+        if not df.empty:
+            # Plotly Bar Chart
+            fig = px.bar(
+                df, 
+                x='Student', 
+                y='Attendance Rate (%)', 
+                color='Attendance Rate (%)',
+                color_continuous_scale='Teal',
+                range_y=[0, 100],
+                text='Attendance Rate (%)',
+                title="Student Attendance Performance"
+            )
+            st.plotly_chart(fig, use_container_width=True)
+        else:
+            st.info("No data available to display chart.")
+
+# --- STUDENT ROLE ---
+elif role == "Student Portal":
+    st.title("Student Portal 🎓")
+    st.markdown("Track your personal attendance progress.")
+    
+    df = get_dataframe()
+    
+    if not df.empty:
+        student_names = df['Student'].unique()
+        selected_student = st.selectbox("🔍 Find your name", student_names)
         
-        st.write("Currently, businesses struggle to integrate siloed data, leading to delayed insights and lost revenue opportunities.")
-
-# --- SECTION: THE SOLUTION ---
-elif selection == "The Solution":
-    st.header("The Solution")
-    st.success("✅ An all-in-one platform for data ingestion, processing, and visualization.")
-    
-    col1, col2, col3 = st.columns(3)
-    with col1:
-        st.markdown("### ⚡ Speed")
-        st.write("Process terabytes of data in seconds, not hours.")
-    with col2:
-        st.markdown("### 🔗 Integration")
-        st.write("Connects with over 50+ existing enterprise tools.")
-    with col3:
-        st.markdown("### 🤖 Automation")
-        st.write("AI agents handle repetitive reporting tasks.")
-
-# --- SECTION: MARKET OPPORTUNITY ---
-elif selection == "Market Opportunity":
-    st.header("Market Opportunity")
-    
-    col1, col2 = st.columns([2, 1])
-    
-    with col1:
-        # Mock Data for Market Size
-        labels = ['SOM (Serviceable Obtainable Market)', 'SAM (Serviceable Available Market)', 'TAM (Total Addressable Market)']
-        values = [50, 200, 1000]
-        
-        fig = go.Figure(data=[go.Bar(
-            x=labels,
-            y=values,
-            marker_color=['#4F8BF9', '#83C9FF', '#C4E5FF'],
-            text=values,
-            textposition='auto',
-        )])
-        fig.update_layout(title_text='Market Size (in $ Billions)', yaxis_title="Value ($B)")
-        st.plotly_chart(fig, use_container_width=True)
-        
-    with col2:
-        st.markdown("### Key Drivers")
-        st.markdown("- **CAGR**: 12.5% over next 5 years")
-        st.markdown("- **Target Audience**: Enterprise Fintech & Healthcare")
-        st.markdown("- **Timing**: Regulatory shifts require new compliance tools now.")
-
-# --- SECTION: BUSINESS MODEL ---
-elif selection == "Business Model":
-    st.header("Business Model")
-    st.write("We operate on a tiered B2B SaaS subscription model.")
-    
-    pricing_data = pd.DataFrame({
-        "Tier": ["Starter", "Pro", "Enterprise"],
-        "Price": ["$99/mo", "$499/mo", "Custom"],
-        "Users": ["Up to 5", "Up to 50", "Unlimited"],
-        "Support": ["Email", "Priority", "Dedicated Agent"]
-    })
-    st.table(pricing_data)
-
-# --- SECTION: FINANCIAL PROJECTIONS ---
-elif selection == "Financial Projections":
-    st.header("Financial Projections")
-    
-    # Mock Financial Data
-    years = [2024, 2025, 2026, 2027, 2028]
-    revenue = [0.5, 2.1, 5.5, 12.0, 25.0]
-    costs = [0.6, 1.8, 3.5, 6.0, 10.0]
-    
-    df_fin = pd.DataFrame({
-        "Year": years,
-        "Revenue ($M)": revenue,
-        "Costs ($M)": costs
-    })
-    
-    fig_fin = px.line(df_fin, x="Year", y=["Revenue ($M)", "Costs ($M)"], markers=True, title="5-Year Revenue Projection")
-    st.plotly_chart(fig_fin, use_container_width=True)
-    
-    st.caption("Break-even point projected for Q3 2025.")
-
-# --- SECTION: THE TEAM ---
-elif selection == "The Team":
-    st.header("The Team")
-    
-    col1, col2, col3 = st.columns(3)
-    with col1:
-        st.image("https://placehold.co/150x150?text=CEO", width=150)
-        st.write("**Jane Doe**")
-        st.caption("CEO & Founder. Ex-Google.")
-    with col2:
-        st.image("https://placehold.co/150x150?text=CTO", width=150)
-        st.write("**John Smith**")
-        st.caption("CTO. PhD in AI from MIT.")
-    with col3:
-        st.image("https://placehold.co/150x150?text=COO", width=150)
-        st.write("**Alice Johnson**")
-        st.caption("COO. MBA Harvard.")
-
-# Footer
-st.sidebar.markdown("---")
-st.sidebar.info("Interested? Contact us at invest@projectalpha.com")
+        if selected_student:
+            # Fetch specific student record
+            record = df[df['Student'] == selected_student].iloc[0]
+            rate = record['Attendance Rate (%)']
+            
+            st.divider()
+            
+            # Metrics Row
+            m1, m2, m3 = st.columns(3)
+            m1.metric("Total Classes", record['Total Classes'])
+            m2.metric("Days Present", record['Present'], delta=f"{int(record['Present'])} days")
+            m3.metric("Current Rate", f"{rate}%", delta_color="normal" if rate >= 75 else "inverse")
+            
+            # Visual Progress
+            st.subheader("Attendance Goal (75%)")
+            st.progress(int(rate) if rate <= 100 else 100)
+            
+            if rate < 75:
+                st.error(f"⚠️ Warning: Your attendance is below the 75% threshold by {75 - rate:.2f}%.")
+            else:
+                st.success("✅ You are meeting the attendance requirements. Keep it up!")
+    else:
+        st.warning("No class data available. Please contact the administrator.")
