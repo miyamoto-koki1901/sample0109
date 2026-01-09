@@ -1,0 +1,5 @@
+{
+  "name": "Gemini Slides Analyzer",
+  "description": "A sophisticated slide analysis and presentation assistant that leverages Gemini 3 Flash to extract insights, summarize decks, and provide design recommendations for your presentations.",
+  "requestFramePermissions": []
+}
