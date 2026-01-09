@@ -105,7 +105,7 @@ elif selection == "Business Model":
     st.write("We operate on a tiered B2B SaaS subscription model.")
     
     pricing_data = pd.DataFrame({
-        "Tier": ["Starter", "Pro", Enterprise"],
+        "Tier": ["Starter", "Pro", "Enterprise"],
         "Price": ["$99/mo", "$499/mo", "Custom"],
         "Users": ["Up to 5", "Up to 50", "Unlimited"],
         "Support": ["Email", "Priority", "Dedicated Agent"]
